@@ -24,6 +24,12 @@ struct PipelineSet {
     VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
     VkPipeline pipeline = VK_NULL_HANDLE;
 
+    // Fullscreen image blit (PNG/JPEG). Reuses the textured quad layout; drawn
+    // in the final target so lighting/HDR never touch the image.
+    VkShaderModule imageVertexShader = VK_NULL_HANDLE;
+    VkShaderModule imageFragmentShader = VK_NULL_HANDLE;
+    VkPipeline imagePipeline = VK_NULL_HANDLE;
+
     // Mesh pass (main + HDR variant).
     VkShaderModule meshVertexShader = VK_NULL_HANDLE;
     VkShaderModule meshFragmentShader = VK_NULL_HANDLE;

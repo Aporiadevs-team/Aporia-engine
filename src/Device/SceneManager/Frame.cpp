@@ -534,7 +534,11 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
         mainMeshPipeline = pipelines.hdrMeshPipeline;
     }
     const bool useReflection = reflectionsEnabled && reflectFramebuffer != VK_NULL_HANDLE;
-    const bool drawDebug = drawDebugTriangle && !useHdr;
+    // One-shot fullscreen image blit requested by Graphics::drawTexture2D.
+    const std::uint64_t imageHandle = pendingFullscreenTexture;
+    pendingFullscreenTexture = 0;
+    const bool drawImage = imageHandle != 0;
+    const bool drawDebug = (drawDebugTriangle || drawImage) && !useHdr;
 
 #if defined(APORIA_EXPERIMENTAL)
     // Froxel volumetric fog: a compute pass fills the 3D grid with in-scattered
@@ -684,10 +688,21 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
         setViewportScissor(mainMeshCb, mainWidth, mainHeight);
         if (drawDebug) {
             const VkDescriptorSet debugDescriptor = textureStore.descriptorSet();
-            vkCmdBindPipeline(mainMeshCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.pipeline);
-            vkCmdBindDescriptorSets(mainMeshCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.pipelineLayout,
-                                    0, 1, &debugDescriptor, 0, nullptr);
-            vkCmdDraw(mainMeshCb, 3, 1, 0, 0);
+            if (drawImage && pipelines.imagePipeline != VK_NULL_HANDLE) {
+                VkDescriptorSet imageSet = textureStore.setFor(TextureHandle(imageHandle));
+                if (imageSet == VK_NULL_HANDLE) {
+                    imageSet = debugDescriptor;
+                }
+                vkCmdBindPipeline(mainMeshCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.imagePipeline);
+                vkCmdBindDescriptorSets(mainMeshCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.pipelineLayout,
+                                        0, 1, &imageSet, 0, nullptr);
+                vkCmdDraw(mainMeshCb, 3, 1, 0, 0);
+            } else {
+                vkCmdBindPipeline(mainMeshCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.pipeline);
+                vkCmdBindDescriptorSets(mainMeshCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.pipelineLayout,
+                                        0, 1, &debugDescriptor, 0, nullptr);
+                vkCmdDraw(mainMeshCb, 3, 1, 0, 0);
+            }
         }
         if (mainMeshPipeline != VK_NULL_HANDLE && !pendingItems.empty()) {
             std::vector<RenderItem> opaqueItems;
@@ -895,6 +910,19 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
         vkCmdPushConstants(tonemapCb, pipelines.tonemapPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
                            0, sizeof(push), &push);
         vkCmdDraw(tonemapCb, 4, 1, 0, 0);
+        // HDR is on, so the main pass wrote the HDR target: present the image
+        // here, after the tonemap quad, so it lands on the final target
+        // untouched (below the UI secondaries, which run after this one).
+        if (drawImage && pipelines.imagePipeline != VK_NULL_HANDLE) {
+            VkDescriptorSet imageSet = textureStore.setFor(TextureHandle(imageHandle));
+            if (imageSet == VK_NULL_HANDLE) {
+                imageSet = textureStore.descriptorSet();
+            }
+            vkCmdBindPipeline(tonemapCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.imagePipeline);
+            vkCmdBindDescriptorSets(tonemapCb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.pipelineLayout,
+                                    0, 1, &imageSet, 0, nullptr);
+            vkCmdDraw(tonemapCb, 3, 1, 0, 0);
+        }
         vkEndCommandBuffer(tonemapCb);
         haveTonemap = true;
     }

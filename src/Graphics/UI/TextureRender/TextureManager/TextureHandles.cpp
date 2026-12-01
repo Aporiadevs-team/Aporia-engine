@@ -63,6 +63,26 @@ bool Graphics::setTexture2D(TextureHandle handle) noexcept {
     return true;
 }
 
+bool Graphics::drawTexture2D(TextureHandle handle) {
+    if (!impl_) {
+        return false;
+    }
+    if (!initialized()) {
+        impl_->lastError = "Graphics is not initialized";
+        return false;
+    }
+    if (!handle.valid()) {
+        impl_->lastError = "drawTexture2D needs a valid texture";
+        return false;
+    }
+    // Image blit frame: no meshes, no camera. The texture is sampled straight
+    // into the final target by the image pipeline (see renderFrameCommands).
+    impl_->pendingItems.clear();
+    impl_->drawDebugTriangle = false;
+    impl_->pendingFullscreenTexture = handle.value();
+    return renderFrame();
+}
+
 void Graphics::destroyTexture2D(TextureHandle handle) noexcept {
     if (!impl_ || !handle.valid()) {
         return;

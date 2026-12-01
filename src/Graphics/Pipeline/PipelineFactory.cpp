@@ -125,6 +125,36 @@ bool createPipelines(const PipelineContext& context, PipelineSet& out, std::stri
         return false;
     }
 
+    // Fullscreen image blit (PNG/JPEG). Same descriptor layout as the textured
+    // quad, but no depth interaction and no blending: the decoded image is
+    // written to the final target exactly as uploaded.
+    if (!loadShader("image.vert", out.imageVertexShader) ||
+        !loadShader("image.frag", out.imageFragmentShader)) {
+        return false;
+    }
+    VkPipelineShaderStageCreateInfo imageStages[2]{};
+    imageStages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    imageStages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+    imageStages[0].module = out.imageVertexShader;
+    imageStages[0].pName = "main";
+    imageStages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    imageStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+    imageStages[1].module = out.imageFragmentShader;
+    imageStages[1].pName = "main";
+
+    VkPipelineDepthStencilStateCreateInfo imageDepthStencil{};
+    imageDepthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+    imageDepthStencil.depthTestEnable = VK_FALSE;
+    imageDepthStencil.depthWriteEnable = VK_FALSE;
+
+    VkGraphicsPipelineCreateInfo imagePipelineInfo = pipelineInfo;
+    imagePipelineInfo.pStages = imageStages;
+    imagePipelineInfo.pDepthStencilState = &imageDepthStencil;
+    if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &imagePipelineInfo, nullptr, &out.imagePipeline) != VK_SUCCESS) {
+        error = "vkCreateGraphicsPipelines(image) failed";
+        return false;
+    }
+
     // Mesh pipeline: vertex buffers + push-constant camera.
     if (!loadShader("mesh.vert", out.meshVertexShader) ||
         !loadShader("mesh.frag", out.meshFragmentShader)) {
@@ -532,6 +562,9 @@ void destroyPipelines(VkDevice device, PipelineSet& p) noexcept {
     auto forgetModule = [](VkShaderModule& handle) { handle = VK_NULL_HANDLE; };
 
     destroyPipeline(p.pipeline);
+    destroyPipeline(p.imagePipeline);
+    forgetModule(p.imageVertexShader);
+    forgetModule(p.imageFragmentShader);
     destroyLayout(p.pipelineLayout);
     destroyPipeline(p.meshPipeline);
     destroyPipeline(p.hdrMeshPipeline);

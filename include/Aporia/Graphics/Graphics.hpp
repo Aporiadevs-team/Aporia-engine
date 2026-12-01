@@ -534,6 +534,12 @@ public:
     bool setTexture2D(TextureHandle handle) noexcept;
     void destroyTexture2D(TextureHandle handle) noexcept;
 
+    // Draws `handle` as a fullscreen image (PNG/JPEG blit) into the final
+    // target and presents one frame. Lighting, shadows, HDR and the tonemap are
+    // bypassed: the decoded texels reach the screen unchanged. One-shot - call
+    // it once per frame to keep the image on screen.
+    [[nodiscard]] bool drawTexture2D(TextureHandle handle);
+
 #if defined(APORIA_EXPERIMENTAL)
     // EXPERIMENTAL multi-layer materials bound per RenderItem.
     MaterialHandle createMaterial(const MaterialDesc& description);

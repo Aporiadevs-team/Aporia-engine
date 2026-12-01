@@ -257,6 +257,9 @@ struct Graphics::Impl : graphics_internal::QualityTargets {
     float pendingProjection[16]{};
     std::vector<RenderItem> pendingItems;
     bool drawDebugTriangle = true;
+    // Non-zero: blit this texture fullscreen into the final target this frame
+    // (one-shot, consumed by renderFrameCommands).
+    std::uint64_t pendingFullscreenTexture = 0;
 
     // Headless main target size. Members shadow the 64x64 defaults for every
     // Impl member function; Graphics::readbackPixels reads them explicitly.
