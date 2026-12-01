@@ -35,6 +35,12 @@ option(APORIA_EXPERIMENTAL "Experimental features (unstable)" OFF)
 # weather API compiled but inert and the sky palette unchanged.
 option(APORIA_SEASONS "Seasons and weather-driven sky" OFF)
 
+# Source patches ("mixins"): build the DLL from a staged copy of the sources
+# with the host project's *.patch overlay applied. See cmake/Patches.cmake.
+option(APORIA_ENABLE_PATCHES "Apply host source patches from APORIA_PATCHES_DIR" ON)
+set(APORIA_PATCHES_DIR "" CACHE STRING
+    "Folder with *.patch mixins. Empty = <host project>/Aporia-patches")
+
 if(APORIA_ENABLE_VULKAN AND NOT APORIA_ENABLE_GRAPHICS)
     message(FATAL_ERROR "APORIA_ENABLE_VULKAN requires APORIA_ENABLE_GRAPHICS")
 endif()

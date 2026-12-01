@@ -1,0 +1,117 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "displayName": "base",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "APORIA_ENABLE_PHYSICS": "ON",
+        "APORIA_ENABLE_INPUT": "ON",
+        "APORIA_BUILD_TESTS": "ON",
+        "APORIA_BUILD_HOST_SAMPLE": "ON"
+      }
+    },
+
+    {
+      "name": "minimal",
+      "displayName": "core + physics only (no renderer, no Vulkan SDK needed)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-minimal",
+      "cacheVariables": {
+        "APORIA_ENABLE_GRAPHICS": "OFF",
+        "APORIA_ENABLE_VULKAN": "OFF"
+      }
+    },
+    {
+      "name": "vulkan",
+      "displayName": "Vulkan renderer (release path)",
+      "inherits": "base",
+      "cacheVariables": {
+        "APORIA_ENABLE_GRAPHICS": "ON",
+        "APORIA_ENABLE_VULKAN": "ON"
+      }
+    },
+    {
+      "name": "experimental",
+      "displayName": "Vulkan + APORIA_EXPERIMENTAL + APORIA_SEASONS",
+      "inherits": "vulkan",
+      "binaryDir": "${sourceDir}/build-experimental",
+      "cacheVariables": {
+        "APORIA_EXPERIMENTAL": "ON",
+        "APORIA_SEASONS": "ON"
+      }
+    },
+    {
+      "name": "vulkan-patched",
+      "displayName": "Vulkan + source patches (mixin demo overlay)",
+      "inherits": "vulkan",
+      "binaryDir": "${sourceDir}/build-patched",
+      "cacheVariables": {
+        "APORIA_PATCHES_DIR": "${sourceDir}/patches-example"
+      }
+    },
+    {
+      "name": "render-tests",
+      "displayName": "Vulkan + windowed render tests 7/9/12/13",
+      "inherits": "vulkan",
+      "binaryDir": "${sourceDir}/build-rendertests",
+      "cacheVariables": {
+        "APORIA_BUILD_RENDER_TESTS": "ON"
+      }
+    }
+  ],
+
+  "buildPresets": [
+    { "name": "minimal-release", "configurePreset": "minimal", "configuration": "Release" },
+    { "name": "minimal-debug",   "configurePreset": "minimal", "configuration": "Debug" },
+
+    { "name": "vulkan-release",  "configurePreset": "vulkan",  "configuration": "Release", "jobs": 8 },
+    { "name": "vulkan-debug",    "configurePreset": "vulkan",  "configuration": "Debug",   "jobs": 8 },
+
+    { "name": "experimental-release", "configurePreset": "experimental", "configuration": "Release", "jobs": 8 },
+    { "name": "experimental-debug",   "configurePreset": "experimental", "configuration": "Debug",   "jobs": 8 },
+
+    { "name": "vulkan-patched-release", "configurePreset": "vulkan-patched", "configuration": "Release", "jobs": 8 },
+    { "name": "render-tests-release",   "configurePreset": "render-tests",   "configuration": "Release" }
+  ],
+
+  "testPresets": [
+    {
+      "name": "vulkan-release",
+      "configurePreset": "vulkan",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    },
+    {
+      "name": "experimental-release",
+      "configurePreset": "experimental",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    },
+    {
+      "name": "minimal-release",
+      "configurePreset": "minimal",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    },
+    {
+      "name": "vulkan-patched-release",
+      "configurePreset": "vulkan-patched",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    }
+  ]
+}

@@ -7,7 +7,7 @@ if(NOT TARGET Vulkan::Vulkan)
 endif()
 
 set(APORIA_VULKAN_SHADER_DIR "${CMAKE_BINARY_DIR}/vulkan-shaders")
-set(APORIA_SHADER_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/shaders/post_process")
+set(APORIA_SHADER_INCLUDE_DIR "${APORIA_SHADER_DIR}/post_process")
 
 set(APORIA_GLSL_DEFINES)
 if(APORIA_EXPERIMENTAL)
@@ -15,13 +15,13 @@ if(APORIA_EXPERIMENTAL)
 endif()
 
 file(GLOB_RECURSE APORIA_SHADER_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/world/*.vert"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/world/*.frag"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ui/*.vert"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/ui/*.frag"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/post_process/*.vert"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/post_process/*.frag"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/post_process/*.comp")
+    "${APORIA_SHADER_DIR}/world/*.vert"
+    "${APORIA_SHADER_DIR}/world/*.frag"
+    "${APORIA_SHADER_DIR}/ui/*.vert"
+    "${APORIA_SHADER_DIR}/ui/*.frag"
+    "${APORIA_SHADER_DIR}/post_process/*.vert"
+    "${APORIA_SHADER_DIR}/post_process/*.frag"
+    "${APORIA_SHADER_DIR}/post_process/*.comp")
 if(NOT APORIA_EXPERIMENTAL)
     list(FILTER APORIA_SHADER_SOURCES EXCLUDE REGEX "volumetric_inject[.]comp$")
 endif()

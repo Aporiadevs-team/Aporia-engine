@@ -3,6 +3,7 @@ project(AporiaEngine VERSION 0.1.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Options)   # build options + language settings
+include(Patches)   # source-patch overlay; may redirect APORIA_*_DIR to a stage
 include(Sources)   # APORIA_SOURCES (globbed per module)
 include(Runtime)   # aporia_stage_engine_runtime() + host executable helper
 
@@ -12,23 +13,29 @@ include(Runtime)   # aporia_stage_engine_runtime() + host executable helper
 add_library(AporiaEngine SHARED ${APORIA_SOURCES})
 add_library(Aporia::Engine ALIAS AporiaEngine)
 
+# Optional per-project build-time overrides (e.g. target_link_libraries for
+# libraries pulled in by source patches).  Only populated when patches are on.
+if(APORIA_PATCH_LINK_SCRIPT)
+    include("${APORIA_PATCH_LINK_SCRIPT}")
+endif()
+
 target_compile_features(AporiaEngine PUBLIC cxx_std_20)
 target_include_directories(AporiaEngine
     PUBLIC
         # Public API headers live in the api branch and are mirrored here by
         # sync-api.bat. The local include/ stays as a fallback for checkouts
         # that do not have extern/Aporia-API populated yet.
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/extern/Aporia-API/include>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${APORIA_API_INCLUDE_DIR}>
+        $<BUILD_INTERFACE:${APORIA_INCLUDE_DIR}>
         $<INSTALL_INTERFACE:include>
     PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${APORIA_SRC_DIR}"
         "${CMAKE_CURRENT_SOURCE_DIR}/extern/stb")
 target_compile_definitions(AporiaEngine PRIVATE APORIA_BUILDING_LIBRARY)
 target_compile_definitions(AporiaEngine INTERFACE APORIA_USING_LIBRARY)
 
 # stb_truetype emits a wall of warnings; silence it for that single file.
-set_source_files_properties(src/Graphics/Text/FontAtlasBuilder.cpp
+set_source_files_properties(${APORIA_SRC_DIR}/Graphics/Text/FontAtlasBuilder.cpp
     PROPERTIES COMPILE_OPTIONS "/w")
 
 if(MSVC)
@@ -96,7 +103,7 @@ install(TARGETS AporiaEngine
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 
-install(DIRECTORY include/Aporia
+install(DIRECTORY ${APORIA_INCLUDE_DIR}/Aporia
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
     FILES_MATCHING PATTERN "*.hpp")
 

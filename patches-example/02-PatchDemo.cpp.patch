@@ -1,0 +1,16 @@
+@patch src/Core/Support/PatchDemo.cpp
+@kind add
+@desc Add PatchDemo.cpp — host mixin banner implementation
+@@ body
+#include "PatchDemo.hpp"
+#include <cstdio>
+
+namespace Aporia::graphics_internal {
+
+void patchDemoBanner() {
+    // Banner injected by Aporia-patches mixin.
+    printf("[patch-demo] AporiaEngine built with host overlay active\n");
+}
+
+} // namespace Aporia::graphics_internal
+@@ end

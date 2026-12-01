@@ -1,0 +1,15 @@
+@patch src/Core/Support/Log.cpp
+@kind patch
+@desc Hook: include PatchDemo.hpp and call banner before logging
+@@ prepend
+#include "PatchDemo.hpp"
+@@ end
+
+@@ replace
+void engineLog(const char* format, ...) {
+    FILE* logFile = nullptr;
+@@ with
+void engineLog(const char* format, ...) {
+    patchDemoBanner();
+    FILE* logFile = nullptr;
+@@ end

@@ -1,0 +1,13 @@
+@patch src/Core/Support/PatchDemo.hpp
+@kind add
+@desc Add PatchDemo.hpp — host mixin banner declaration
+@@ body
+#pragma once
+
+namespace Aporia::graphics_internal {
+
+// Banner printed by the host-project mixin.
+void patchDemoBanner();
+
+} // namespace Aporia::graphics_internal
+@@ end
