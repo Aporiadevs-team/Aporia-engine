@@ -15,6 +15,10 @@ add_library(Aporia::Engine ALIAS AporiaEngine)
 target_compile_features(AporiaEngine PUBLIC cxx_std_20)
 target_include_directories(AporiaEngine
     PUBLIC
+        # Public API headers: the API branch mirror lives in extern/Aporia-API
+        # and takes precedence, exactly like the other engine branches. Hosts
+        # then get it transitively and don't need to add it by hand.
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/extern/Aporia-API/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
     PRIVATE

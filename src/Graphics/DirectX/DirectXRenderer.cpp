@@ -1269,6 +1269,62 @@ bool DirectXRenderer::readbackPixels(std::vector<std::uint8_t>& pixels) const {
     return backend_->readPixels(outputTexture_, 0, 0, width_, height_, pixels);
 }
 
+bool DirectXRenderer::drawImageFullscreen(Aporia::TextureHandle handle) {
+    if (!initialized_ || !backend_) {
+        lastError_ = "the renderer is not initialized";
+        return false;
+    }
+    if (!handle.valid()) {
+        lastError_ = "drawImageFullscreen needs a valid texture";
+        return false;
+    }
+    // `handle` is a public Aporia::TextureHandle (DirectXRenderer id); the
+    // backend wants the real Backend::TextureHandle stored in textures_.
+    // Passing handle.value() straight through targets a non-existent backend
+    // texture; D3D12Backend::setTexture then silently no-ops and slot t0
+    // stays bound to the built-in 1x1 white texture -> solid white output.
+    Backend::TextureHandle image{};
+    if (const auto it = textures_.find(handle.value()); it != textures_.end()) {
+        image = it->second.texture;
+    }
+
+    std::string error;
+    if (!backend_->beginFrame(error)) {
+        lastError_ = error;
+        return false;
+    }
+
+    const bool native = !options_.headless;
+    const auto outputBinding = [&]() {
+        RenderTargetBinding binding;
+        binding.source = native ? RenderTargetBinding::Source::Swapchain
+                                : RenderTargetBinding::Source::Texture;
+        binding.texture = native ? TextureHandle{} : outputTexture_;
+        return binding;
+    }();
+
+    RenderPassDesc pass;
+    pass.colorTargets = {outputBinding};
+    pass.clearColorEnabled = false;
+    backend_->beginRenderPass(pass);
+    backend_->setViewport(Viewport{0.0f, 0.0f, static_cast<float>(width_),
+                                   static_cast<float>(height_), 0.0f, 1.0f});
+    backend_->setPipeline(native ? copyPipeline_ : copyLdrPipeline_);
+    backend_->setTexture(0, image);
+    backend_->setSampler(0, linearSampler_);
+    backend_->draw(3);
+    backend_->endRenderPass();
+
+    if (!backend_->endFrame(error)) {
+        lastError_ = error;
+        return false;
+    }
+
+    ++stats_.frameCount;
+    ++stats_.presentCount;
+    return true;
+}
+
 std::uint64_t DirectXRenderer::resolveMesh(
     std::uint64_t meshId,
     const RenderItem& item,

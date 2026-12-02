@@ -101,6 +101,14 @@ public:
     void waitIdle() noexcept;
     [[nodiscard]] bool readbackPixels(std::vector<std::uint8_t>& pixels) const;
 
+    // One-shot fullscreen blit of `handle` into the final target (the swapchain
+    // in a window, the headless readback texture otherwise) and present one
+    // frame. Lighting, shadows, HDR and the tonemap are bypassed: the decoded
+    // texels reach the screen unchanged. Used by the public
+    // Graphics::drawTexture2D host path. Returns false if the backend is not
+    // initialized or the handle is invalid.
+    [[nodiscard]] bool drawImageFullscreen(Aporia::TextureHandle handle);
+
     void setLights(const std::vector<LightDesc>& lights);
     void clearLights() noexcept;
     [[nodiscard]] std::size_t lightCount() const noexcept { return lights_.size(); }

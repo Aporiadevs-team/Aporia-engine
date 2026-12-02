@@ -102,10 +102,13 @@ bool Graphics::drawTexture2D(TextureHandle handle) {
         }
         return false;
     }
-    // The Direct3D backend does not implement a one-shot fullscreen image blit
-    // yet; report it honestly rather than silently dropping the frame.
-    impl_->setError("drawTexture2D is not implemented on the Direct3D backend");
-    return false;
+    if (!impl_->directX) {
+        impl_->setError("drawTexture2D needs an initialized Direct3D backend");
+        return false;
+    }
+    // One-shot fullscreen image blit: the decoded texels reach the final target
+    // unchanged (lighting, shadows, HDR and the tonemap are bypassed).
+    return impl_->directX->drawImageFullscreen(handle);
 }
 
 } // namespace Aporia
