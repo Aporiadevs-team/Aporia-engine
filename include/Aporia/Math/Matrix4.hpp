@@ -105,8 +105,9 @@ struct Mat4 {
         return result;
     }
 
-    // Direct3D clip space: right-handed view, +Y up in NDC, depth in [0, 1].
-    [[nodiscard]] static Mat4 perspectiveD3D(double verticalFovRadians, double aspect, double nearZ, double farZ) noexcept {
+    // Projection entry point named after the dev API (perspectiveVulkan); this
+    // Direct3D backend keeps its own clip-space convention (+Y up in NDC, depth [0,1]).
+    [[nodiscard]] static Mat4 perspectiveVulkan(double verticalFovRadians, double aspect, double nearZ, double farZ) noexcept {
         const float focalLength = static_cast<float>(1.0 / std::tan(verticalFovRadians * 0.5));
         const float depth = static_cast<float>(1.0 / (nearZ - farZ));
 
@@ -120,8 +121,9 @@ struct Mat4 {
         return result;
     }
 
-    // Direct3D clip space orthographic projection with depth in [0, 1].
-    [[nodiscard]] static Mat4 orthographicD3D(double width, double height, double nearZ, double farZ) noexcept {
+    // Dev-named orthographic entry point; this Direct3D backend keeps its clip-space
+    // convention (+Y up, depth [0,1]).
+    [[nodiscard]] static Mat4 orthographicVulkan(double width, double height, double nearZ, double farZ) noexcept {
         const float depth = static_cast<float>(1.0 / (nearZ - farZ));
 
         Mat4 result;

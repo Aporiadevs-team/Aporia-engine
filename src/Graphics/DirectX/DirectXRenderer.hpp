@@ -201,9 +201,11 @@ private:
         const EnvironmentState& environment,
         const float sunMatrix[16]);
     void writeUiVertices(
-        std::array<std::vector<float>, Aporia::kUiLayerCount>& rectVertices,
-        std::array<std::vector<float>, Aporia::kUiLayerCount>& textVertices,
-        const UiDrawList& ui);
+        std::vector<float>& rectVertices,
+        std::vector<float>& textVertices,
+        const UiDrawList& ui,
+        const std::unordered_map<std::uint32_t, std::size_t>* glyphIndex);
+    void drawUi();
     // Picks the level of a LOD group for one item and reports the triangles.
     [[nodiscard]] std::uint64_t resolveMesh(
         std::uint64_t meshId,
@@ -277,8 +279,8 @@ private:
     std::uint32_t uiBufferIndex_ = 0;
     // The UI vertex streams are rebuilt every frame; keeping the storage
     // between frames removes a multi-hundred-kilobyte allocation per frame.
-    std::array<std::vector<float>, Aporia::kUiLayerCount> uiRectVertices_;
-    std::array<std::vector<float>, Aporia::kUiLayerCount> uiTextVertices_;
+    std::vector<float> uiRectVertices_;
+    std::vector<float> uiTextVertices_;
 
     std::unordered_map<std::uint64_t, MeshResource> meshes_;
     std::unordered_map<std::uint64_t, LodGroup> lodGroups_;

@@ -70,7 +70,7 @@ inline void buildSunMatrix(
     const Aporia::Vec3 eye = center + sunDirection * eyeDistance;
     const Aporia::Mat4 view = Aporia::Mat4::lookAt(eye, center, up);
     const Aporia::Mat4 projection =
-        Aporia::Mat4::orthographicD3D(extent * 2.0, extent * 2.0, 0.1, farPlane);
+        Aporia::Mat4::orthographicVulkan(extent * 2.0, extent * 2.0, 0.1, farPlane);
     const Aporia::Mat4 sunViewProj = projection * view;
     std::memcpy(outMatrix, &sunViewProj, sizeof(sunViewProj));
 }

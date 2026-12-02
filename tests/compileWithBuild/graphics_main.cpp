@@ -130,7 +130,7 @@ int main() {
     {
         Aporia::CameraState edgeCamera;
         const Aporia::Mat4 view = Aporia::Mat4::lookAt({0.0, -4.0, 1.2}, {0.0, 0.0, 0.0}, {0.0, 0.0, 1.0});
-        const Aporia::Mat4 projection = Aporia::Mat4::perspectiveD3D(0.8, 1.0, 0.1, 100.0);
+        const Aporia::Mat4 projection = Aporia::Mat4::perspectiveVulkan(0.8, 1.0, 0.1, 100.0);
         std::memcpy(edgeCamera.viewMatrix, &view, sizeof(view));
         std::memcpy(edgeCamera.projectionMatrix, &projection, sizeof(projection));
         edgeCamera.position[0] = 0.0;

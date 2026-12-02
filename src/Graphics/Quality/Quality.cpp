@@ -89,31 +89,6 @@ ShadowConfig Graphics::shadowConfig() const noexcept {
     return impl_->shadowConfig;
 }
 
-void Graphics::setShadowDistance(float metres) {
-    if (!impl_) {
-        return;
-    }
-    // The extent is a half size around the camera, so it has to stay positive
-    // and small enough that the shadow map keeps a usable texel density.
-    const float clamped = std::clamp(metres, 1.0f, 500.0f);
-    impl_->shadowConfig.distance = clamped;
-    impl_->shadowExtent = clamped;
-    if (impl_->directX) {
-        impl_->directX->setShadowExtent(clamped);
-    }
-}
-
-float Graphics::shadowDistance() const noexcept {
-    return impl_ ? impl_->shadowExtent : 0.0f;
-}
-
-void Graphics::scaleShadowDistance(float factor) {
-    if (!impl_ || factor <= 0.0f) {
-        return;
-    }
-    setShadowDistance(impl_->shadowExtent * factor);
-}
-
 void Graphics::enablePlayerUltraShadows(bool enabled) noexcept {
     if (impl_) {
         impl_->playerUltraShadows = enabled;

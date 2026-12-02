@@ -70,7 +70,7 @@ bool headlessSkyCheck() {
     const auto renderSky = [&](const Aporia::Vec3& eye, const Aporia::Vec3& target, std::vector<std::uint8_t>& out) {
         Aporia::CameraState camera;
         const Aporia::Mat4 view = Aporia::Mat4::lookAt(eye, target, {0.0, 0.0, 1.0});
-        const Aporia::Mat4 projection = Aporia::Mat4::perspectiveD3D(0.9, 1.0, 0.1, 1000.0);
+        const Aporia::Mat4 projection = Aporia::Mat4::perspectiveVulkan(0.9, 1.0, 0.1, 1000.0);
         std::memcpy(camera.viewMatrix, &view, sizeof(view));
         std::memcpy(camera.projectionMatrix, &projection, sizeof(projection));
         camera.position[0] = eye.x;
@@ -254,10 +254,18 @@ int main(int argc, char** argv) {
                     case SDLK_O: gameDayMinutes += 60.0f; break; // game day slower
                     case SDLK_P: gameDayMinutes = std::max(1.0f, gameDayMinutes - 60.0f); break;
                     case SDLK_LEFTBRACKET:  // shadow distance -10%
-                        game.graphics().scaleShadowDistance(0.9f);
+                        [&] {
+                            Aporia::ShadowConfig c = game.graphics().shadowConfig();
+                            c.distance = std::clamp(c.distance * 0.9f, 1.0f, 500.0f);
+                            game.graphics().setShadowConfig(c);
+                        }();
                         break;
                     case SDLK_RIGHTBRACKET: // shadow distance +10%
-                        game.graphics().scaleShadowDistance(1.1f);
+                        [&] {
+                            Aporia::ShadowConfig c = game.graphics().shadowConfig();
+                            c.distance = std::clamp(c.distance * 1.1f, 1.0f, 500.0f);
+                            game.graphics().setShadowConfig(c);
+                        }();
                         break;
                     default: break;
                 }
@@ -310,7 +318,7 @@ int main(int argc, char** argv) {
         int windowHeight = kWindowHeight;
         SDL_GetWindowSize(window, &windowWidth, &windowHeight);
         const double aspect = windowHeight > 0 ? static_cast<double>(windowWidth) / static_cast<double>(windowHeight) : 1.0;
-        const Aporia::Mat4 projection = Aporia::Mat4::perspectiveD3D(0.9, aspect, 0.1, 20000.0);
+        const Aporia::Mat4 projection = Aporia::Mat4::perspectiveVulkan(0.9, aspect, 0.1, 20000.0);
         Aporia::CameraState camera;
         std::memcpy(camera.viewMatrix, &view, sizeof(view));
         std::memcpy(camera.projectionMatrix, &projection, sizeof(projection));
@@ -342,7 +350,7 @@ int main(int argc, char** argv) {
                       static_cast<int>(tod), static_cast<int>((tod - static_cast<int>(tod)) * 60.0),
                       static_cast<int>(rise), static_cast<int>((rise - static_cast<int>(rise)) * 60.0),
                       static_cast<int>(set), static_cast<int>((set - static_cast<int>(set)) * 60.0),
-                      dayLengthBias, gameDayMinutes, static_cast<double>(game.graphics().shadowDistance()),
+                      dayLengthBias, gameDayMinutes, static_cast<double>(game.graphics().shadowConfig().distance),
                       static_cast<int>(smoothedFps));
         Aporia::UiTextRun run;
         run.text = line;

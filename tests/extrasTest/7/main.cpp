@@ -78,7 +78,7 @@ Aporia::CameraState cameraFor(double aspect, double time) {
     const Aporia::Vec3 eye{8.0 * std::cos(time * 0.18), -10.0 * std::sin(time * 0.18), 6.5};
     const Aporia::Vec3 target{0.0, 0.0, 1.0};
     const Aporia::Mat4 view = Aporia::Mat4::lookAt(eye, target, {0.0, 0.0, 1.0});
-    const Aporia::Mat4 projection = Aporia::Mat4::perspectiveD3D(1.0, aspect, 0.1, 200.0);
+    const Aporia::Mat4 projection = Aporia::Mat4::perspectiveVulkan(1.0, aspect, 0.1, 200.0);
     Aporia::CameraState result;
     std::memcpy(result.viewMatrix, &view, sizeof(view));
     std::memcpy(result.projectionMatrix, &projection, sizeof(projection));
@@ -215,7 +215,7 @@ int main() {
                   << " distance=" << sc.distance
                   << " pcfRadius=" << sc.pcfRadius
                   << " strength=" << sc.strength << "\n";
-        std::cout << "[diag] shadowDistance=" << localGraphics.shadowDistance() << "\n";
+        std::cout << "[diag] shadowDistance=" << localGraphics.shadowConfig().distance << "\n";
         auto stats = localGraphics.stats();
         std::cout << "[diag] shadowMapSize=" << stats.shadowMapSize
                   << " quality=" << stats.quality

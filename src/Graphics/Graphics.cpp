@@ -95,4 +95,17 @@ bool Graphics::readbackPixels(std::vector<std::uint8_t>& pixels) const {
     return true;
 }
 
+bool Graphics::drawTexture2D(TextureHandle handle) {
+    if (!impl_ || !handle.valid()) {
+        if (impl_) {
+            impl_->setError("drawTexture2D needs a valid texture");
+        }
+        return false;
+    }
+    // The Direct3D backend does not implement a one-shot fullscreen image blit
+    // yet; report it honestly rather than silently dropping the frame.
+    impl_->setError("drawTexture2D is not implemented on the Direct3D backend");
+    return false;
+}
+
 } // namespace Aporia

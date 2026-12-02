@@ -940,15 +940,26 @@ void D3D12Backend::resizeSwapchain(std::uint32_t width, std::uint32_t height) {
     }
     impl_->width = width;
     impl_->height = height;
+    impl_->backBufferIndex = 0;
     impl_->backBufferState = D3D12_RESOURCE_STATE_PRESENT;
 
-    const UINT rtvSize = impl_->device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    // The swap chain's buffer count may have changed; the descriptor heap that
+    // holds their RTVs is sized for the old count, so rebuild it from scratch.
     DXGI_SWAP_CHAIN_DESC chainDesc{};
     impl_->swapChain->GetDesc(&chainDesc);
     const UINT bufferCount = chainDesc.BufferCount;
+    D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
+    heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+    heapDesc.NumDescriptors = bufferCount;
+    if (FAILED(impl_->device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&impl_->backBufferRtvHeap)))) {
+        return;
+    }
+    const UINT rtvSize = impl_->device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     impl_->backBuffers.resize(bufferCount);
     for (UINT index = 0; index < bufferCount; ++index) {
-        impl_->swapChain->GetBuffer(index, IID_PPV_ARGS(&impl_->backBuffers[index]));
+        if (FAILED(impl_->swapChain->GetBuffer(index, IID_PPV_ARGS(&impl_->backBuffers[index])))) {
+            return;
+        }
         D3D12_RENDER_TARGET_VIEW_DESC viewDesc{};
         viewDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
         viewDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
