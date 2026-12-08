@@ -354,7 +354,7 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
     // texture before recording, so the mesh pass can bind set 1/2 per item.
     for (const RenderItem& item : pendingItems) {
         if (item.texture.valid()) {
-            textureStore.setFor(item.texture);
+            (void)textureStore.setFor(item.texture);
         }
     }
     const auto* textureSetsArg = &textureStore.descriptorSets();
@@ -443,12 +443,15 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
         // and dusk anchors are the default pale pair, nudged toward it by the
         // season strength so a disabled season leaves them untouched. The
         // season data lives in the host's resolved preset (seasonAtmosphere),
-        // not in the SkyRenderer handle, so read it from there.
-        const float seasonStrength = std::clamp(seasonAtmosphere.skyTintStrength, 0.0f, 1.0f);
+        // not in the SkyRenderer handle, so read it from there. Without
+        // APORIA_SEASONS the field does not exist, so fall back to the plain
+        // dawn/dusk anchors.
         const double rise = timeManager.sunriseHour();
         const double set = timeManager.sunsetHour();
         const bool morning = timeDrivenSun && timeManager.totalHours() < (rise + set) * 0.5;
         // Dawn anchor (0.98,0.86,0.55); evening anchor (0.97,0.62,0.52).
+#if defined(APORIA_SEASONS)
+        const float seasonStrength = std::clamp(seasonAtmosphere.skyTintStrength, 0.0f, 1.0f);
         skyUniforms.twilight[0] = 0.98f + (seasonAtmosphere.skyHorizonTint[0] - 0.98f) * seasonStrength;
         skyUniforms.twilight[1] = 0.86f + (seasonAtmosphere.skyHorizonTint[1] - 0.86f) * seasonStrength;
         skyUniforms.twilight[2] = 0.55f + (seasonAtmosphere.skyHorizonTint[2] - 0.55f) * seasonStrength;
@@ -457,6 +460,11 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
             skyUniforms.twilight[1] = 0.62f + (seasonAtmosphere.skyHorizonTint[1] - 0.62f) * seasonStrength;
             skyUniforms.twilight[2] = 0.52f + (seasonAtmosphere.skyHorizonTint[2] - 0.52f) * seasonStrength;
         }
+#else
+        skyUniforms.twilight[0] = morning ? 0.98f : 0.97f;
+        skyUniforms.twilight[1] = morning ? 0.86f : 0.62f;
+        skyUniforms.twilight[2] = morning ? 0.55f : 0.52f;
+#endif
 #if defined(APORIA_SEASONS)
         if (seasonActive) {
             skyUniforms.seasonSky[0] = seasonAtmosphere.skyZenithTint[0];

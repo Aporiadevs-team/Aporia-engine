@@ -1,0 +1,52 @@
+name: Setup Vulkan
+description: >
+  Install the Vulkan SDK (headers + glslangValidator) and a software ICD
+  (Mesa lavapipe) so the renderer can create a Vulkan instance on GPU-less
+  GitHub-hosted Windows runners.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Vulkan SDK
+      shell: pwsh
+      run: |
+        if ($env:VULKAN_SDK -and (Test-Path $env:VULKAN_SDK)) {
+          Write-Host "Using preinstalled Vulkan SDK: $env:VULKAN_SDK"
+          exit 0
+        }
+        choco install vulkan-sdk -y --no-progress
+        $sdk = Get-ChildItem 'C:\VulkanSDK' -Directory -ErrorAction SilentlyContinue |
+          Sort-Object Name -Descending | Select-Object -First 1
+        if (-not $sdk) { throw 'Vulkan SDK not found after install' }
+        "VULKAN_SDK=$($sdk.FullName)" >> $env:GITHUB_ENV
+        "$($sdk.FullName)\Bin" >> $env:GITHUB_PATH
+
+    - name: Install Mesa lavapipe (software Vulkan ICD)
+      shell: pwsh
+      run: |
+        $headers = @{ 'User-Agent' = 'aporia-ci' }
+        $rel = Invoke-RestMethod -Headers $headers `
+          https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest
+        $asset = $rel.assets |
+          Where-Object { $_.name -match 'release-msvc\.7z$' } |
+          Select-Object -First 1
+        if (-not $asset) { throw 'No mesa-dist-win msvc 7z asset found' }
+
+        $archive = Join-Path $env:RUNNER_TEMP $asset.name
+        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+        $dest = Join-Path $env:RUNNER_TEMP 'mesa-lavapipe'
+        & 7z x $archive "-o$dest" -y | Out-Null
+
+        $icd = Join-Path $dest 'x64\lvp_icd.x86_64.json'
+        if (-not (Test-Path $icd)) { throw "lavapipe ICD not found at $icd" }
+
+        "VK_DRIVER_FILES=$icd" >> $env:GITHUB_ENV
+        "VK_ICD_FILENAMES=$icd" >> $env:GITHUB_ENV
+        "$(Join-Path $dest 'x64')" >> $env:GITHUB_PATH
+        Write-Host "lavapipe ICD: $icd"
+
+    - name: Vulkan devices
+      shell: pwsh
+      continue-on-error: true
+      run: |
+        & "$env:VULKAN_SDK\Bin\vulkaninfo.exe" --summary
