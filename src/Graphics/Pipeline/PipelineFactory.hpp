@@ -50,6 +50,7 @@ struct PipelineSet {
     VkShaderModule tonemapVertexShader = VK_NULL_HANDLE;
     VkShaderModule tonemapFragmentShader = VK_NULL_HANDLE;
     VkShaderModule taaFragmentShader = VK_NULL_HANDLE;
+    VkShaderModule uiVertexShader = VK_NULL_HANDLE;
     VkShaderModule uiFragmentShader = VK_NULL_HANDLE;
     VkShaderModule blurFragmentShader = VK_NULL_HANDLE;
     VkDescriptorSetLayout tonemapDescriptorLayout = VK_NULL_HANDLE;

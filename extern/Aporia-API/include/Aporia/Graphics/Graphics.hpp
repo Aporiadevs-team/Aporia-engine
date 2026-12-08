@@ -288,6 +288,22 @@ struct UiRect {
     float width = 0.0f;
     float height = 0.0f;
     UiLayer layer = UiLayer::Hud;
+    // Per-rect corner radius. Negative (default) inherits UiDrawList::cornerRadius;
+    // set width * 0.5 to get a circle.
+    float cornerRadius = -1.0f;
+    // When true the fragment is discarded outside UiDrawList::clip (a rounded
+    // rectangle), which lets map content respect the panel's rounded corners.
+    bool clipToDrawListClip = false;
+};
+
+// Rounded-rect clip applied to opted-in rects of a draw list.
+struct UiClipRect {
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    float cornerRadius = 0.0f;
+    bool enabled = false;
 };
 
 struct UiColor {
@@ -359,6 +375,7 @@ struct UiDrawList {
     UiTextAtlasDesc textAtlas{};
     FontHandle font{};
     float cornerRadius = 0.0f;
+    UiClipRect clip{};
     BlurConfig blur{};
     // Experimental: when true the engine composits the scene plus every UI layer
     // below the topmost one, blurs that backdrop, and draws the topmost layer

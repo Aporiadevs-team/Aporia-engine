@@ -20,12 +20,18 @@ public:
     };
 
     void drawRect(VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout,
-                  const UiRect& rect, const UiColor& color) const noexcept;
+                  const UiRect& rect, const UiColor& color,
+                  float viewportWidth, float viewportHeight,
+                  const UiClipRect& clip) const noexcept;
     void drawRoundedRect(VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout,
-                         const UiRect& rect, const UiColor& color, float radius) const noexcept;
+                         const UiRect& rect, const UiColor& color, float radius,
+                         float viewportWidth, float viewportHeight,
+                         const UiClipRect& clip) const noexcept;
     void drawBlurredRect(VkCommandBuffer commandBuffer, VkPipelineLayout pipelineLayout,
                          const UiRect& rect, const UiColor& color, float radius,
-                         const BlurConfig& blur) const noexcept;
+                         const BlurConfig& blur,
+                         float viewportWidth, float viewportHeight,
+                         const UiClipRect& clip) const noexcept;
     void draw(
         VkCommandBuffer commandBuffer,
         VkPipelineLayout pipelineLayout,

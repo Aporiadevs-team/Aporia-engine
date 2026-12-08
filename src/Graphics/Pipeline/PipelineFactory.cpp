@@ -387,6 +387,7 @@ bool createPipelines(const PipelineContext& context, PipelineSet& out, std::stri
     if (!loadShader("tonemap.vert", out.tonemapVertexShader) ||
         !loadShader("tonemap.frag", out.tonemapFragmentShader) ||
         !loadShader("taa.frag", out.taaFragmentShader) ||
+        !loadShader("ui.vert", out.uiVertexShader) ||
         !loadShader("ui.frag", out.uiFragmentShader) ||
         !loadShader("blur.frag", out.blurFragmentShader)) {
         return false;
@@ -418,7 +419,7 @@ bool createPipelines(const PipelineContext& context, PipelineSet& out, std::stri
     tonemapPipelineLayoutInfo.setLayoutCount = 1;
     tonemapPipelineLayoutInfo.pSetLayouts = &out.tonemapDescriptorLayout;
     VkPushConstantRange tonemapPushRange{};
-    tonemapPushRange.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+    tonemapPushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     tonemapPushRange.offset = 0;
     tonemapPushRange.size = sizeof(RectRenderer::PushConstants) + 16 + 16 + 16 + 16; // AA + ray + ray2 + bloom
     tonemapPipelineLayoutInfo.pushConstantRangeCount = 1;
@@ -484,7 +485,10 @@ bool createPipelines(const PipelineContext& context, PipelineSet& out, std::stri
     // UI pipeline: same layout/render pass and vertex shader as tonemap, but the
     // SDF/blur fragment shader composited with straight alpha over the frame.
     VkPipelineShaderStageCreateInfo uiStages[2]{};
-    uiStages[0] = tonemapStages[0];
+    uiStages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    uiStages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+    uiStages[0].module = out.uiVertexShader;
+    uiStages[0].pName = "main";
     uiStages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     uiStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     uiStages[1].module = out.uiFragmentShader;
@@ -591,6 +595,7 @@ void destroyPipelines(VkDevice device, PipelineSet& p) noexcept {
     forgetModule(p.tonemapFragmentShader);
     forgetModule(p.taaFragmentShader);
     destroyPipeline(p.uiPipeline);
+    forgetModule(p.uiVertexShader);
     forgetModule(p.uiFragmentShader);
     destroyPipeline(p.blurPipeline);
     destroyPipeline(p.blurPresentPipeline);

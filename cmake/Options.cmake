@@ -14,6 +14,7 @@ option(APORIA_BUILD_TESTS "Build the CLI/graphics/text test runners" ${PROJECT_I
 option(APORIA_BUILD_HOST_SAMPLE "Build the external host samples" ${PROJECT_IS_TOP_LEVEL})
 option(APORIA_BUILD_RENDER_TESTS "Build tests/graphics/N render test projects" OFF)
 option(APORIA_BUILD_VISIBLE_RENDER_TESTS "Build the interactive windowed render test" OFF)
+option(APORIA_BUILD_STABILITY_TEST "Long a-to-z stability soak (experimental/dev main test)" OFF)
 
 # Optional modules.
 option(APORIA_ENABLE_PHYSICS "Physics module" ON)

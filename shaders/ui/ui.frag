@@ -13,6 +13,8 @@ layout(push_constant) uniform UiPush {
     vec4 radius;     // TL, TR, BR, BL radius in pixels
     vec4 smoothing;  // x = derivative smoothing multiplier
     vec4 blur;       // x mode, y radius, z intensity
+    vec4 clipRect;   // x, y, width, height of the rounded clip (pixels)
+    vec4 clipParams; // x = clip radius, y = enabled
 } ui;
 
 layout(location = 0) in vec2 fragUv;
@@ -49,6 +51,23 @@ void main() {
 
     if (coverage <= 0.0) {
         discard;
+    }
+
+    // Optional rounded-rect clip: keeps map content inside the panel's rounded
+    // corners without insetting the content itself. The clip edge is feathered
+    // the same way as the rect edge, otherwise every clipped rect shows a hard,
+    // stair-stepped corner over the panel's smooth border.
+    if (ui.clipParams.y > 0.5) {
+        vec2 clipCenter = ui.clipRect.xy + ui.clipRect.zw * 0.5;
+        vec2 clipHalf = ui.clipRect.zw * 0.5;
+        float clipRadius = min(ui.clipParams.x, min(clipHalf.x, clipHalf.y));
+        vec2 cq = abs(fragPos - clipCenter) - clipHalf + clipRadius;
+        float clipSdf = length(max(cq, 0.0)) + min(max(cq.x, cq.y), 0.0) - clipRadius;
+        float clipEdge = max(length(vec2(dFdx(clipSdf), dFdy(clipSdf))) * smoothing, 0.5);
+        coverage *= 1.0 - smoothstep(-clipEdge, clipEdge, clipSdf);
+        if (coverage <= 0.0) {
+            discard;
+        }
     }
 
     vec3 color = ui.color.rgb;

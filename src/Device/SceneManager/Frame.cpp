@@ -422,23 +422,41 @@ bool Graphics::Impl::renderFrameCommands(VkFramebuffer targetFramebuffer, std::u
         skyUniforms.skyParams[3] = focal > 0.0f ? focal : 0.7f;
         skyUniforms.renderParams[0] = (proj[0] != 0.0f && focal > 0.0f) ? (-proj[5] / proj[0]) : 1.0f;
 
-        // Twilight glow: warm band around the sun near the horizon. Dawn is pale
-        // yellow, dusk pale pink; it fades slowly across ~nautical twilight so
-        // the colour lingers after (or before) the sun crosses the horizon.
-        const auto smoothstep = [](float a, float b, float x) {
-            float t = (x - a) / (b - a);
+        // Smoothstep helper (local; std:: has no scalar mix, so this is inline).
+        const auto smoothstep = [](float a_, float b_, float x_) {
+            float t = (x_ - a_) / (b_ - a_);
             t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
             return t * t * (3.0f - 2.0f * t);
         };
-        const float elevation = environment.sunDirection[2];
-        skyUniforms.twilight[3] =
-            smoothstep(-0.30f, -0.02f, elevation) * (1.0f - smoothstep(0.02f, 0.35f, elevation));
+
+        // Twilight glow: warm band around the sun near the horizon.
+        // Range -12..+6 deg: 1 at -12 (nautical twilight), fades to 0 at +6 (just above horizon).
+        // This gives a smooth transition at dawn/dusk, but intensity is 0 during the day.
+        const float elevationDeg = environment.sunDirection[2] * 180.0f / 3.14159265358979323846f;
+        const float twilightBegin = -12.0f;  // nautical twilight, deg below horizon
+        const float twilightEnd = 6.0f;      // fade out just above horizon
+        // smoothstep(a, b, x) returns 0 for x<=a, 1 for x>=b.
+        // We want 1 at -12 and 0 at +6.
+        skyUniforms.twilight[3] = smoothstep(twilightEnd, twilightBegin, elevationDeg);
+        // Twilight colour follows the season, not a static dawn/dusk pair.
+        // seasonHaze (the season's horizon tint) is the blend target; the dawn
+        // and dusk anchors are the default pale pair, nudged toward it by the
+        // season strength so a disabled season leaves them untouched. The
+        // season data lives in the host's resolved preset (seasonAtmosphere),
+        // not in the SkyRenderer handle, so read it from there.
+        const float seasonStrength = std::clamp(seasonAtmosphere.skyTintStrength, 0.0f, 1.0f);
         const double rise = timeManager.sunriseHour();
         const double set = timeManager.sunsetHour();
         const bool morning = timeDrivenSun && timeManager.totalHours() < (rise + set) * 0.5;
-        skyUniforms.twilight[0] = morning ? 0.98f : 0.97f;
-        skyUniforms.twilight[1] = morning ? 0.86f : 0.62f;
-        skyUniforms.twilight[2] = morning ? 0.55f : 0.52f;
+        // Dawn anchor (0.98,0.86,0.55); evening anchor (0.97,0.62,0.52).
+        skyUniforms.twilight[0] = 0.98f + (seasonAtmosphere.skyHorizonTint[0] - 0.98f) * seasonStrength;
+        skyUniforms.twilight[1] = 0.86f + (seasonAtmosphere.skyHorizonTint[1] - 0.86f) * seasonStrength;
+        skyUniforms.twilight[2] = 0.55f + (seasonAtmosphere.skyHorizonTint[2] - 0.55f) * seasonStrength;
+        if (!morning) {
+            skyUniforms.twilight[0] = 0.97f + (seasonAtmosphere.skyHorizonTint[0] - 0.97f) * seasonStrength;
+            skyUniforms.twilight[1] = 0.62f + (seasonAtmosphere.skyHorizonTint[1] - 0.62f) * seasonStrength;
+            skyUniforms.twilight[2] = 0.52f + (seasonAtmosphere.skyHorizonTint[2] - 0.52f) * seasonStrength;
+        }
 #if defined(APORIA_SEASONS)
         if (seasonActive) {
             skyUniforms.seasonSky[0] = seasonAtmosphere.skyZenithTint[0];

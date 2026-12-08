@@ -47,7 +47,8 @@
       "binaryDir": "${sourceDir}/build-experimental",
       "cacheVariables": {
         "APORIA_EXPERIMENTAL": "ON",
-        "APORIA_SEASONS": "ON"
+        "APORIA_SEASONS": "ON",
+        "APORIA_BUILD_STABILITY_TEST": "ON"
       }
     },
     {

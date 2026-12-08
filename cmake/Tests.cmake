@@ -83,5 +83,13 @@ if(APORIA_BUILD_TESTS)
             add_test(NAME AporiaGraphicsNative COMMAND AporiaGraphicsNative)
             set_tests_properties(AporiaGraphicsNative PROPERTIES TIMEOUT 60)
         endif()
+
+        if(APORIA_BUILD_STABILITY_TEST)
+            # Long stability soak: a-to-z (physics, render, lights, objects, sky)
+            # for --duration seconds, built only in the experimental/dev build.
+            aporia_add_host_executable(AporiaStabilityTest tests/compileWithBuild/StabilityTest.cpp)
+            add_test(NAME AporiaStabilityTest COMMAND AporiaStabilityTest)
+            set_tests_properties(AporiaStabilityTest PROPERTIES TIMEOUT 3600)
+        endif()
     endif()
 endif()
