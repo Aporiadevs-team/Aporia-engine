@@ -10,70 +10,83 @@ concurrency:
   group: ci-dev-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  install-tools:
-    name: Install CMake + Vulkan SDK
-    runs-on: windows-latest
-    outputs:
-      vulkan-dir: ${{ steps.detect.outputs.vulkan-dir }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install CMake and Vulkan SDK
-        run: |
-          winget install --id Kitware.CMake --silent --accept-source-agreements --accept-package-agreements
-          winget install --id KhronosGroup.VulkanSDK --silent --accept-source-agreements --accept-package-agreements
-          $env:Path = "C:\Program Files\CMake\bin;$env:Path"
-          echo "PATH=$env:Path" >> $env:GITHUB_ENV
-      - name: Detect Vulkan SDK cmake config
-        id: detect
-        run: |
-          $found = Get-ChildItem -Path 'C:\VulkanSDK' -Recurse -Filter 'VulkanConfig.cmake' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Directory
-          if ($null -eq $found) { $found = 'C:\VulkanSDK\cmake' }
-          "vulkan-dir=$found" >> $env:GITHUB_ENV
-          echo "vulkan-dir=$found" >> "$env:GITHUB_OUTPUT"
+defaults:
+  run:
+    shell: pwsh
 
+jobs:
   build-tests:
     name: Build + default compileWithBuild tests
-    needs: install-tools
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      # Кождый джоб — своя свежая VM, поэтому SDK ищем/ставим локально в каждом джобе.
+      - name: Ensure Vulkan SDK
+        run: |
+          if ($env:VULKAN_SDK -and (Test-Path $env:VULKAN_SDK)) {
+            "Vulkan SDK: $env:VULKAN_SDK"
+            exit 0
+          }
+          choco install vulkan-sdk -y --no-progress
+          $sdk = Get-ChildItem 'C:\VulkanSDK' -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $sdk) { throw 'Vulkan SDK not found after install' }
+          "VULKAN_SDK=$($sdk.FullName)" >> $env:GITHUB_ENV
       - name: Configure
-        run: cmake -S . -B build-experimental --preset experimental
+        run: cmake --preset experimental
       - name: Build
-        run: cmake --build build-experimental --config Release --target AporiaCli AporiaGraphicsCli AporiaGraphicsStress AporiaTextTest AporiaTextGuiTest AporiaGraphicsNative AporiaGraphicsMtTest
+        run: cmake --build --preset experimental-release --target AporiaCli AporiaGraphicsCli AporiaGraphicsStress AporiaTextTest AporiaTextGuiTest AporiaGraphicsNative AporiaGraphicsMtTest
+      # AporiaStabilityTest вынесен в отдельный джоб (соак на 10 минут).
       - name: Run default compileWithBuild tests
-        run: ctest --test-dir build-experimental --output-on-failure -R 'Aporia' -j 4
+        run: ctest --test-dir build-experimental -C Release --output-on-failure -j 4 -R '^Aporia' -E 'AporiaStabilityTest'
 
   extras-headless:
     name: Extras render tests (headless)
-    needs: install-tools
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Ensure Vulkan SDK
+        run: |
+          if ($env:VULKAN_SDK -and (Test-Path $env:VULKAN_SDK)) {
+            "Vulkan SDK: $env:VULKAN_SDK"
+            exit 0
+          }
+          choco install vulkan-sdk -y --no-progress
+          $sdk = Get-ChildItem 'C:\VulkanSDK' -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $sdk) { throw 'Vulkan SDK not found after install' }
+          "VULKAN_SDK=$($sdk.FullName)" >> $env:GITHUB_ENV
       - name: Configure
-        run: cmake -S . -B build-rendertests --preset render-tests
+        run: cmake --preset render-tests
       - name: Build render tests
-        run: cmake --build build-rendertests --config Release --target AporiaRenderTest9 AporiaRenderTest12 AporiaRenderTest13
+        run: cmake --build --preset render-tests-release --target AporiaRenderTest9 AporiaRenderTest12 AporiaRenderTest13
       - name: Run headless extras (test 7 is windowed, skipped)
         run: |
           $bin = 'build-rendertests/bin/Release'
-          & "$bin\AporiaRenderTest9.exe" --headless
-          & "$bin\AporiaRenderTest12.exe" --headless
-          & "$bin\AporiaRenderTest13.exe" --headless
+          & "$bin/AporiaRenderTest9.exe" --headless
+          & "$bin/AporiaRenderTest12.exe" --headless
+          & "$bin/AporiaRenderTest13.exe" --headless
 
   stability:
     name: Long stability soak
-    needs: install-tools
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Ensure Vulkan SDK
+        run: |
+          if ($env:VULKAN_SDK -and (Test-Path $env:VULKAN_SDK)) {
+            "Vulkan SDK: $env:VULKAN_SDK"
+            exit 0
+          }
+          choco install vulkan-sdk -y --no-progress
+          $sdk = Get-ChildItem 'C:\VulkanSDK' -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $sdk) { throw 'Vulkan SDK not found after install' }
+          "VULKAN_SDK=$($sdk.FullName)" >> $env:GITHUB_ENV
       - name: Configure
-        run: cmake -S . -B build-experimental --preset experimental
+        run: cmake --preset experimental
       - name: Build stability test
-        run: cmake --build build-experimental --config Release --target AporiaStabilityTest
+        run: cmake --build --preset experimental-release --target AporiaStabilityTest
       - name: Run stability soak
-        run: & "build-experimental/bin/Release/AporiaStabilityTest.exe" --duration 600
+        run: |
+          & "build-experimental/bin/Release/AporiaStabilityTest.exe" --duration 600
